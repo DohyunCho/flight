@@ -1,0 +1,63 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "amperite": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "amperite",
+      "options": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local",
+        "timeout": false,
+        "headerTimeout": 1800000,
+        "chunkTimeout": false
+      },
+      "models": {
+        "amperite": {
+          "name": "amperite",
+          "reasoning": true,
+          "tool_call": true,
+          "attachment": true,
+          "temperature": true,
+          "modalities": {
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 262144,
+            "output": 16384
+          },
+          "options": {
+            "reasoningEffort": "high",
+            "reasoning_effort": "high"
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none",
+              "reasoning_effort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low",
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium",
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoningEffort": "high",
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh",
+              "reasoning_effort": "xhigh"
+            },
+            "max": {
+              "reasoningEffort": "max",
+              "reasoning_effort": "max"
+            }
+          }
+        }
+      }
+    }
+  }
+}

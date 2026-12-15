@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KF-21 보라마에 - 3D 비행 시뮬레이터</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; }
+    #app { width: 100%; height: 100%; position: relative; }
+    canvas { display: block; }
+
+    #hud {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; color: #4dff88; z-index: 10;
+    }
+    .hud-panel {
+      position: absolute; padding: 10px 14px;
+      background: rgba(0, 30, 10, 0.45);
+      border: 1px solid rgba(77, 255, 136, 0.35);
+      border-radius: 4px; font-size: 14px; line-height: 1.6;
+      text-shadow: 0 0 6px rgba(77, 255, 136, 0.6);
+      backdrop-filter: blur(2px);
+    }
+    #hud-left { top: 16px; left: 16px; }
+    #hud-right { top: 16px; right: 16px; text-align: right; }
+    #hud-bottom {
+      bottom: 16px; left: 50%; transform: translateX(-50%);
+      text-align: center; font-size: 13px;
+    }
+    .hud-label { color: #9adfb2; font-size: 11px; }
+    .hud-value { font-weight: bold; font-size: 18px; }
+    .warn { color: #ff5555 !important; }
+
+    #center-reticle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 60px; height: 60px;
+    }
+
+    #overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at center, rgba(4,16,32,0.92), rgba(0,0,4,0.98));
+      z-index: 20; color: #cfe8ff; text-align: center;
+    }
+    #overlay h1 {
+      font-size: 42px; letter-spacing: 6px; color: #7fd4ff;
+      text-shadow: 0 0 24px rgba(80,180,255,0.8); margin-bottom: 8px;
+    }
+    #overlay h2 { font-size: 16px; font-weight: normal; color: #8fb8d8; margin-bottom: 28px; letter-spacing: 2px; }
+    #overlay .controls-grid {
+      display: grid; grid-template-columns: auto auto; gap: 6px 22px;
+      font-size: 14px; margin-bottom: 30px; text-align: left; color: #a8d4f0;
+    }
+    #overlay .key { color: #ffd76a; font-weight: bold; }
+    #start-btn {
+      pointer-events: auto; cursor: pointer;
+      padding: 14px 48px; font-size: 18px; letter-spacing: 3px;
+      background: linear-gradient(180deg, #1a6fb8, #0d4a80);
+      color: #fff; border: 1px solid #4fa8e8; border-radius: 6px;
+      transition: all 0.2s;
+    }
+    #start-btn:hover { background: linear-gradient(180deg, #2a85d4, #1a6fb8); box-shadow: 0 0 24px rgba(80,170,255,0.5); }
+    #msg {
+      position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+      font-size: 22px; color: #ffd76a; text-shadow: 0 0 12px rgba(255,200,80,0.8);
+      opacity: 0; transition: opacity 0.4s; z-index: 15; pointer-events: none;
+      letter-spacing: 2px; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud">
+    <div id="hud-left" class="hud-panel">
+      <div class="hud-label">SPEED (km/h)</div>
+      <div class="hud-value" id="hud-speed">0</div>
+      <div class="hud-label" style="margin-top:6px;">ALTITUDE (m)</div>
+      <div class="hud-value" id="hud-alt">0</div>
+      <div class="hud-label" style="margin-top:6px;">THROTTLE</div>
+      <div class="hud-value" id="hud-thr">0%</div>
+    </div>
+    <div id="hud-right" class="hud-panel">
+      <div class="hud-label">HEADING</div>
+      <div class="hud-value" id="hud-hdg">000</div>
+      <div class="hud-label" style="margin-top:6px;">G-FORCE</div>
+      <div class="hud-value" id="hud-g">1.0</div>
+      <div class="hud-label" style="margin-top:6px;">MISSILES</div>
+      <div class="hud-value" id="hud-msl">8</div>
+      <div class="hud-label" style="margin-top:6px;">SCORE</div>
+      <div class="hud-value" id="hud-score">0</div>
+    </div>
+    <div id="hud-bottom" class="hud-panel">
+      WASD 조종 · Shift/Ctrl 스로틀 · Space 미사일 · C 카메라 · R 재시작
+    </div>
+    <svg id="center-reticle" viewBox="0 0 60 60">
+      <circle cx="30" cy="30" r="22" fill="none" stroke="rgba(77,255,136,0.7)" stroke-width="1.5"/>
+      <line x1="30" y1="2" x2="30" y2="14" stroke="rgba(77,255,136,0.9)" stroke-width="2"/>
+      <line x1="30" y1="46" x2="30" y2="58" stroke="rgba(77,255,136,0.9)" stroke-width="2"/>
+      <line x1="2" y1="30" x2="14" y2="30" stroke="rgba(77,255,136,0.9)" stroke-width="2"/>
+      <line x1="46" y1="30" x2="58" y2="30" stroke="rgba(77,255,136,0.9)" stroke-width="2"/>
+      <circle cx="30" cy="30" r="2" fill="#4dff88"/>
+    </svg>
+  </div>
+  <div id="msg"></div>
+  <div id="overlay">
+    <h1>KF-21 보라마에</h1>
+    <h2>차세대 전투기 3D 비행 시뮬레이터</h2>
+    <div class="controls-grid">
+      <span class="key">W / S</span><span>피칭 (기수 상하)</span>
+      <span class="key">A / D</span><span>롤 (좌우回转)</span>
+      <span class="key">Q / E</span><span>요 (방향타)</span>
+      <span class="key">Shift / Ctrl</span><span>스로틀 증감</span>
+      <span class="key">Space</span><span>미사일 발사</span>
+      <span class="key">C</span><span>카메라 전환</span>
+      <span class="key">R</span><span>게임 재시작</span>
+    </div>
+    <button id="start-btn">비행 시작</button>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
